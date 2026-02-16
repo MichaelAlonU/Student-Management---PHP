@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ─── TOP BAR ─── -->
+<header class="topbar">
+    <div class="topbar__brand">
+        <svg class="topbar__logo" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#1a1a2e"/>
+            <path d="M8 22V14l8-4 8 4v8l-8 4-8-4z" stroke="#e2c373" stroke-width="2" stroke-linejoin="round" fill="none"/>
+            <path d="M16 10v12M8 14l8 4 8-4" stroke="#e2c373" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <span class="topbar__title">Student <em>Management</em></span>
+    </div>
+    <nav class="topbar__actions">
+        <button id="btnOpenAdd" class="btn btn--accent">
+            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><line x1="9" y1="3" x2="9" y2="15"/><line x1="3" y1="9" x2="15" y2="9"/></svg>
+            Add Student
+        </button>
+        <button id="btnTheme" class="icon-btn" aria-label="Toggle theme">
+            <span class="theme-icon">🌙</span>
+        </button>
+    </nav>
+</header>
+
+<!-- ─── STATS RIBBON ─── -->
+<section class="stats" id="statsRibbon">
+    <div class="stats__card" data-stat="total">
+        <span class="stats__value">—</span>
+        <span class="stats__label">Total Students</span>
+    </div>
+    <div class="stats__card" data-stat="active">
+        <span class="stats__value">—</span>
+        <span class="stats__label">Active</span>
+    </div>
+    <div class="stats__card" data-stat="graduated">
+        <span class="stats__value">—</span>
+        <span class="stats__label">Graduated</span>
+    </div>
+    <div class="stats__card" data-stat="avg_grade">
+        <span class="stats__value">—</span>
+        <span class="stats__label">Avg GPA</span>
+    </div>
+</section>
+
+<!-- ─── FILTER / SEARCH BAR ─── -->
+<div class="toolbar">
+    <div class="toolbar__search">
+        <svg class="toolbar__search-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5"/><line x1="12" y1="12" x2="16" y2="16"/></svg>
+        <input type="text" id="searchInput" class="toolbar__search-input" placeholder="Search by name, email, or course…">
+    </div>
+    <div class="toolbar__filters">
+        <select id="filterStatus" class="toolbar__select">
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="graduated">Graduated</option>
+        </select>
+        <select id="filterCourse" class="toolbar__select">
+            <option value="">All Courses</option>
+            <!-- populated by JS -->
+        </select>
+        <select id="sortBy" class="toolbar__select">
+            <option value="created_at|DESC">Newest first</option>
+            <option value="first_name|ASC">Name A→Z</option>
+            <option value="first_name|DESC">Name Z→A</option>
+            <option value="grade|DESC">Highest GPA</option>
+            <option value="grade|ASC">Lowest GPA</option>
+        </select>
+    </div>
+</div>
+
+<!-- ─── STUDENT GRID ─── -->
+<main class="grid-wrap">
+    <!-- loading skeleton -->
+    <div class="skeleton-grid" id="skeletonGrid">
+        <div class="skeleton-card"></div><div class="skeleton-card"></div>
+        <div class="skeleton-card"></div><div class="skeleton-card"></div>
+        <div class="skeleton-card"></div><div class="skeleton-card"></div>
+    </div>
+
+    <!-- empty state -->
+    <div class="empty-state" id="emptyState" hidden>
+        <svg viewBox="0 0 80 80" fill="none" class="empty-state__icon">
+            <circle cx="40" cy="40" r="36" stroke="#e2c373" stroke-width="2" stroke-dasharray="6 4"/>
+            <text x="40" y="48" text-anchor="middle" font-size="28">🎓</text>
+        </svg>
+        <h2>No students found</h2>
+        <p>Try adjusting your filters or add a new student.</p>
+    </div>
+
+    <!-- live grid -->
+    <div class="student-grid" id="studentGrid"></div>
+</main>
+
+<!-- ─── ADD / EDIT MODAL ─── -->
+<div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+        <header class="modal__header">
+            <h2 id="modalTitle">Add Student</h2>
+            <button class="modal__close" id="modalClose" aria-label="Close">&times;</button>
+        </header>
+
+        <form id="studentForm" class="modal__body" novalidate>
+            <input type="hidden" id="fieldId">
+
+            <!-- avatar preview -->
+            <div class="avatar-upload" id="avatarUpload">
+                <div class="avatar-upload__preview" id="avatarPreview">
+                    <span class="avatar-upload__placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+                    </span>
+                </div>
+                <label class="avatar-upload__label">
+                    <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3v10M3 9h12"/></svg>
+                    Upload Photo
+                    <input type="file" id="photoInput" accept="image/*" class="avatar-upload__input">
+                </label>
+            </div>
+
+            <!-- row: first / last -->
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="fieldFirst">First Name *</label>
+                    <input type="text" id="fieldFirst" required placeholder="e.g. Jane">
+                </div>
+                <div class="form-field">
+                    <label for="fieldLast">Last Name *</label>
+                    <input type="text" id="fieldLast" required placeholder="e.g. Smith">
+                </div>
+            </div>
+
+            <!-- email -->
+            <div class="form-field">
+                <label for="fieldEmail">Email *</label>
+                <input type="email" id="fieldEmail" required placeholder="jane.smith@example.com">
+            </div>
+
+            <!-- row: phone / dob -->
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="fieldPhone">Phone</label>
+                    <input type="tel" id="fieldPhone" placeholder="555-0100">
+                </div>
+                <div class="form-field">
+                    <label for="fieldDob">Date of Birth</label>
+                    <input type="date" id="fieldDob">
+                </div>
+            </div>
+
+            <!-- row: course / status -->
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="fieldCourse">Course *</label>
+                    <input type="text" id="fieldCourse" required placeholder="Computer Science">
+                </div>
+                <div class="form-field">
+                    <label for="fieldStatus">Status</label>
+                    <select id="fieldStatus">
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="graduated">Graduated</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- row: enrollment / grade -->
+            <div class="form-row">
+                <div class="form-field">
+                    <label for="fieldEnrollment">Enrollment Date</label>
+                    <input type="date" id="fieldEnrollment">
+                </div>
+                <div class="form-field">
+                    <label for="fieldGrade">GPA (0 – 4.00)</label>
+                    <input type="number" id="fieldGrade" min="0" max="4" step="0.01" placeholder="3.50">
+                </div>
+            </div>
+
+            <!-- actions -->
+            <div class="modal__actions">
+                <button type="button" class="btn btn--ghost" id="modalCancel">Cancel</button>
+                <button type="submit" class="btn btn--accent" id="btnSubmit">
+                    <span class="btn__label">Add Student</span>
+                    <span class="btn__spinner" hidden>
+                        <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="20 20"/></svg>
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ─── TOAST ROOT ─── -->
+<div class="toast-root" id="toastRoot" aria-live="polite"></div>
+
+<!-- ─── JS ─── -->
+<script src="js/api.js"></script>
+<script src="js/components.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
